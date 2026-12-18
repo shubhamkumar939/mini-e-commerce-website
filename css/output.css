@@ -10,6 +10,7 @@
       "Courier New", monospace;
     --color-red-300: oklch(80.8% 0.114 19.571);
     --color-red-600: oklch(57.7% 0.245 27.325);
+    --color-red-700: oklch(50.5% 0.213 27.518);
     --color-amber-400: oklch(82.8% 0.189 84.429);
     --color-teal-50: oklch(98.4% 0.014 180.72);
     --color-teal-700: oklch(51.1% 0.096 186.391);
@@ -344,8 +345,8 @@
   .max-h-full {
     max-height: 100%;
   }
-  .min-h-\[350px\] {
-    min-height: 350px;
+  .min-h-87\.5 {
+    min-height: calc(var(--spacing) * 87.5);
   }
   .min-h-screen {
     min-height: 100vh;
@@ -684,6 +685,9 @@
   .text-amber-400 {
     color: var(--color-amber-400);
   }
+  .text-red-700 {
+    color: var(--color-red-700);
+  }
   .text-slate-300 {
     color: var(--color-slate-300);
   }
@@ -829,8 +833,8 @@
     }
   }
   @media (width >= 48rem) {
-    .md\:min-h-\[440px\] {
-      min-height: 440px;
+    .md\:min-h-110 {
+      min-height: calc(var(--spacing) * 110);
     }
     .md\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,41 +1,48 @@
 const API = "https://dummyjson.com/products?limit=0";
-const CATEGORY_API = "https://dummyjson.com/products/categories"
+const CATEGORY_API = "https://dummyjson.com/products/categories";
 
+const productsContainer = document.querySelector("#products-container");
+const categoryFilters = document.querySelector("#category-filters");
+const searchInput = document.querySelector("#search-input");
+const productsDetailContainer = document.querySelector(
+  "#product-detail-container",
+);
+const wishlistCount = document.querySelector("#wishlist-count");
 
-const productsContainer = document.querySelector("#products-container")
-const categoryFilters = document.querySelector("#category-filters")
-const searchInput = document.querySelector("#search-input")
-const productsDetailContainer = document.querySelector("#product-detail-container")
+let allCategories = [];
 
-let allCategories = []
+function getItem(key) {
+  return JSON.parse(localStorage.getItem(key)) || [];
+}
+function setItem(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
 
 function formatCategory(category) {
-    return category.replace("-", " ")
+  return category.replace("-", " ");
 }
 
 async function fetchProducts(url) {
-
-    try {
-        productsContainer.innerHTML = "Loading..."
-        const response = await fetch(url);
-        const data = await response.json();
-        renderProducts(data.products);
-
-    } catch (err) {
-        console.log(err);
-    }
+  try {
+    productsContainer.innerHTML = "Loading...";
+    const response = await fetch(url);
+    const data = await response.json();
+    renderProducts(data.products);
+  } catch (err) {
+    console.log(err);
+  }
 }
 
 function renderProducts(products) {
-    productsContainer.innerHTML = ""
+  productsContainer.innerHTML = "";
 
-    if(products.length > 0){
-        products.forEach(p => {
+  if (products.length > 0) {
+    products.forEach((p) => {
+      const article = document.createElement("article");
+      article.className =
+        "bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between hover:border-slate-300 hover:shadow-sm transition";
 
-        const article = document.createElement("article")
-        article.className = "bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between hover:border-slate-300 hover:shadow-sm transition"
-
-        article.innerHTML = `
+      article.innerHTML = `
         
             <div class="h-48 w-full flex items-center justify-center p-3 mb-4 bg-white">
                 <img src="${p.thumbnail}"
@@ -53,103 +60,98 @@ function renderProducts(products) {
                         $ ${p.price}   
                 </span>
                 </div>
-                <a  data-id="${p.id}"
+                <a  href="product-details.html?id=${p.id}"
                     class="mt-4 block w-full text-center bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium py-2 px-4 rounded transition">
                     View Details
                 </a>
             </div>
 
-            `
-        productsContainer.append(article)
-
+            `;
+      productsContainer.append(article);
     });
-    } else {
-         productsContainer.innerHTML = "Product Not Found!"
-    }
+  } else {
+    productsContainer.innerHTML = "Product Not Found!";
+  }
 }
 
 async function fetchCategories() {
-    const response = await fetch(CATEGORY_API)
-    const categories = await response.json()
+  const response = await fetch(CATEGORY_API);
+  const categories = await response.json();
 
-    allCategories = [{ name: "all", slug: "all", url: API }, ...categories]
-    renderCategories();
+  allCategories = [{ name: "all", slug: "all", url: API }, ...categories];
+  renderCategories();
 }
 
 function renderCategories(currentCategorySlug = "all") {
-    categoryFilters.innerHTML = "";
-    allCategories.forEach(({ name, slug, url }) => {
-        let button = document.createElement("button")
+  categoryFilters.innerHTML = "";
+  allCategories.forEach(({ name, slug, url }) => {
+    let button = document.createElement("button");
 
-        if ((slug) === currentCategorySlug) {
-            button.className = "px-4 py-1.5 rounded-md text-sm text-white font-medium bg-teal-700 text-slate-700 border border-slate-300  transition cursor-pointer capitalize"
-        } else {
-            button.className = "px-4 py-1.5 rounded-md text-sm font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer capitalize"
-        }
-        button.type = "button"
-        button.textContent = name
-        button.dataset.category = slug
-        button.dataset.url = url
-        categoryFilters.append(button)
-
-    });
+    if (slug === currentCategorySlug) {
+      button.className =
+        "px-4 py-1.5 rounded-md text-sm text-white font-medium bg-teal-700 text-slate-700 border border-slate-300  transition cursor-pointer capitalize";
+    } else {
+      button.className =
+        "px-4 py-1.5 rounded-md text-sm font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition cursor-pointer capitalize";
+    }
+    button.type = "button";
+    button.textContent = name;
+    button.dataset.category = slug;
+    button.dataset.url = url;
+    categoryFilters.append(button);
+  });
 }
 
 if (categoryFilters) {
-    categoryFilters.addEventListener("click", (e) => {
-        e.stopPropagation()
-        const element = e.target
-        if (element.type) {
-            const categorySlug = element.dataset.category;
-            const categoryUrl = element.dataset.url
-            renderCategories(categorySlug)
-            fetchProducts(categoryUrl)
-        }
-    })
+  categoryFilters.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const element = e.target;
+    if (element.type) {
+      const categorySlug = element.dataset.category;
+      const categoryUrl = element.dataset.url;
+      renderCategories(categorySlug);
+      fetchProducts(categoryUrl);
+    }
+  });
 }
 
 if (searchInput) {
-
-    searchInput.addEventListener('input', (e) => {
-        e.stopPropagation();
-        let value = searchInput.value
-        let SEARCH_API = `https://dummyjson.com/products/search?q=${value}`
-        fetchProducts(SEARCH_API)
-    })
+  searchInput.addEventListener("input", (e) => {
+    e.stopPropagation();
+    let value = searchInput.value;
+    let SEARCH_API = `https://dummyjson.com/products/search?q=${value}`;
+    fetchProducts(SEARCH_API);
+  });
 }
 
 if (productsContainer) {
-    productsContainer.addEventListener('click', (e) => {
-        e.stopPropagation()
-        let id = e.target.dataset.id
-        if (id) {
-            location.href = `product-details.html?id=${id}`
-        }
-    })
-    fetchProducts(API)
-    fetchCategories()
+  fetchProducts(API);
+  fetchCategories();
 }
 
-async function fetchSingleProduct(id){
-    const response = await fetch(`https://dummyjson.com/products/${id}`)
-    const product = await response.json()
-    // console.log(product);
-    renderSingleProduct(product)
-}
+async function renderSingleProduct(id) {
+  productsDetailContainer.innerHTML = "Loading Product...";
 
-function renderSingleProduct(p){
+  const response = await fetch(`https://dummyjson.com/products/${id}`);
 
-    const div = document.createElement('div');
-    div.className = "grid grid-cols-1 md:grid-cols-2 gap-10 items-start"
+  if (!response.ok) {
+    productsDetailContainer.className = "text-red-700";
+    productsDetailContainer.innerHTML = "Failed to load Product!";
+    return;
+  }
 
-    div.innerHTML = 
-    `
-   
-        
+  const product = await response.json();
+
+  const { thumbnail, title, category, rating, price, description, reviews } =
+    product;
+
+  productsDetailContainer.setAttribute("data-id", `${id}`);
+  productsDetailContainer.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">        
         <div class="bg-white border border-slate-200 rounded-lg p-8 flex items-center justify-center min-h-87.5 md:min-h-110">
           <img 
-            src="${p.thumbnail}" 
-            alt="${p.title}" 
+            src="${thumbnail}" 
+            alt="${title}" 
             // class="max-h-96 max-w-full object-contain"                  
           >
         </div>
@@ -157,12 +159,12 @@ function renderSingleProduct(p){
         <div class="flex flex-col">
           <div>
             <span class="inline-block text-xs font-semibold text-teal-700 uppercase tracking-wider mb-2">
-             ${p.category}
+             ${category}
             </span>
           </div>
 
           <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight mb-3">
-            ${p.title}
+            ${title}
           </h1>
 
           <div class="flex items-center gap-1 mb-4">
@@ -184,19 +186,19 @@ function renderSingleProduct(p){
               </svg>
             </div>
             <span class="ml-2 text-sm text-slate-500 font-medium">
-              ${p.rating} (3 reviews)
+              ${rating} (${reviews.length} reviews)
             </span>
           </div>
 
           <div class="mb-6">
             <span class="text-2xl sm:text-3xl font-bold text-slate-900">
-              $${p.price}
+              $${price}
             </span>
           </div>
 
           <div class="border-t border-b border-slate-200 py-6 mb-6">
             <p class="text-slate-600 text-base leading-relaxed">
-              ${p.description}
+              ${description}
             </p>
           </div>
 
@@ -254,25 +256,107 @@ function renderSingleProduct(p){
           </div>
 
         </div>
-      `
+    </div>
+    `;
 
-      productsDetailContainer.append(div)
+  const addToWishlistBtn = document.querySelector("#add-to-wishlist-btn");
+  addToWishlistBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const wishlistProducts = getItem("wishlist");
+
+    // Check wishlist empty
+    if (wishlistProducts.length === 0) {
+      setItem("wishlist", [product]);
+    }
+
+    // check product isSame
+    let flag = false;
+    wishlistProducts.forEach((product) => {
+      if (product.id === Number(id)) {
+        flag = true;
+      }
+    });
+    if (flag) {
+      return;
+    } else {
+      setItem("wishlist", [product, ...wishlistProducts]);
+    }
+    updateWishListCount();
+  });
 }
 
-if(productsDetailContainer){
-    const params = new URLSearchParams(location.search)
-    const id = params.get('id').trim()
-    console.log(id);
+function renderWhishlist(product) {
+  const wishlistContainer = document.querySelector("#wishlist-container");
+  if (!wishlistContainer) {
+    return;
+  }
+  if (!product.length) {
+    return;
+  }
+  wishlistContainer.innerHTML = "";
 
-    fetchSingleProduct(id)
+  product.forEach(({ title, thumbnail, price }) => {
+    const div = document.createElement("div");
+    div.className =
+      "bg-white border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden shadow-sm";
+
+    div.innerHTML = `
+                <div class="p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-between">
+                    <div class="flex items-center gap-4 w-full sm:w-auto flex-1 min-w-0">
+                        <div
+                            class="w-16 h-16 sm:w-20 sm:h-20 bg-white border border-slate-200 rounded p-1.5 flex items-center justify-center shrink-0">
+                            <img src="${thumbnail}"
+                                alt="${title}" class="max-h-full max-w-full object-contain">
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <a href="product-details.html"
+                                class="text-sm font-semibold text-slate-900 hover:text-teal-700 line-clamp-2 transition"
+                                title="${title}">
+                                ${title}
+                            </a>
+                            <p class="text-sm font-bold text-slate-900 mt-1">$${price}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-end">
+                        <button type="button"
+                            class="wishlist-add-cart-btn inline-flex items-center justify-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium py-2 px-4 rounded transition shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                            </svg>
+                            <span>Add to Cart</span>
+                        </button>
+                        <button type="button"
+                            class="wishlist-remove-btn inline-flex items-center justify-center gap-1.5 text-slate-500 hover:text-red-600 border border-slate-300 hover:border-red-300 text-sm font-medium py-2 px-3 rounded transition"
+                            title="Remove from Wishlist">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                                </path>
+                            </svg>
+                            <span>Remove from Wishlist</span>
+                        </button>
+                    </div>
+                </div>               
+            `;
+    wishlistContainer.append(div);
+  });
 }
 
+renderWhishlist(getItem("wishlist"));
 
-function init() {
-    
+if (productsDetailContainer) {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("id").trim();
+  renderSingleProduct(id);
 }
 
+function updateWishListCount() {
+  wishlistCount.textContent = getItem("wishlist").length;
+}
 
+updateWishListCount();
 
-
-
+function init() {}
