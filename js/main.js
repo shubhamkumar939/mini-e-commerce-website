@@ -8,6 +8,7 @@ const productsDetailContainer = document.querySelector(
   "#product-detail-container",
 );
 const wishlistCount = document.querySelector("#wishlist-count");
+const cartCount = document.querySelector("#cart-count");
 
 let allCategories = [];
 
@@ -102,35 +103,16 @@ function renderCategories(currentCategorySlug = "all") {
   });
 }
 
-if (categoryFilters) {
-  categoryFilters.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const element = e.target;
-    if (element.type) {
-      const categorySlug = element.dataset.category;
-      const categoryUrl = element.dataset.url;
-      renderCategories(categorySlug);
-      fetchProducts(categoryUrl);
-    }
-  });
-}
+async function renderSingleProduct() {
+  if (!productsDetailContainer) {
+    return;
+  }
 
-if (searchInput) {
-  searchInput.addEventListener("input", (e) => {
-    e.stopPropagation();
-    let value = searchInput.value;
-    let SEARCH_API = `https://dummyjson.com/products/search?q=${value}`;
-    fetchProducts(SEARCH_API);
-  });
-}
-
-if (productsContainer) {
-  fetchProducts(API);
-  fetchCategories();
-}
-
-async function renderSingleProduct(id) {
   productsDetailContainer.innerHTML = "Loading Product...";
+
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get("id").trim();
+  console.log(id);
 
   const response = await fetch(`https://dummyjson.com/products/${id}`);
 
@@ -140,10 +122,10 @@ async function renderSingleProduct(id) {
     return;
   }
 
-  const product = await response.json();
+  const data = await response.json();
 
   const { thumbnail, title, category, rating, price, description, reviews } =
-    product;
+    data;
 
   productsDetailContainer.setAttribute("data-id", `${id}`);
   productsDetailContainer.innerHTML = `
@@ -257,45 +239,90 @@ async function renderSingleProduct(id) {
 
         </div>
     </div>
-    `;
+  `;
+
+  const qty = document.querySelector("#qty-value");
+
+  document.querySelector("#qty-plus").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const qtyValue = Number(qty.textContent);
+    if (qtyValue >= 30) {
+      return;
+    }
+    qty.textContent = qtyValue + 1;
+  });
+
+  document.querySelector("#qty-minus").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const qtyValue = Number(qty.textContent);
+    if (qtyValue <= 1) {
+      return;
+    }
+    qty.textContent = qtyValue - 1;
+  });
 
   const addToWishlistBtn = document.querySelector("#add-to-wishlist-btn");
+  const addToCarttBtn = document.querySelector("#add-to-cart-btn");
+
   addToWishlistBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    const wishlistProducts = getItem("wishlist");
+    addToWishlist({ ...data, quantity: 1 });
+  });
 
-    // Check wishlist empty
-    if (wishlistProducts.length === 0) {
-      setItem("wishlist", [product]);
-    }
-
-    // check product isSame
-    let flag = false;
-    wishlistProducts.forEach((product) => {
-      if (product.id === Number(id)) {
-        flag = true;
-      }
-    });
-    if (flag) {
-      return;
-    } else {
-      setItem("wishlist", [product, ...wishlistProducts]);
-    }
-    updateWishListCount();
+  addToCarttBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    addToCart({ ...data, quantity: Number(qty.textContent) });
   });
 }
 
-function renderWhishlist(product) {
+function renderWhishlist() {
   const wishlistContainer = document.querySelector("#wishlist-container");
   if (!wishlistContainer) {
     return;
   }
-  if (!product.length) {
+
+  const wishlistProducts = getItem("wishlist");
+
+  if (!wishlistProducts.length) {
+    //EMPTY WISHLIST STATE
+    wishlistContainer.innerHTML = `
+
+      <div class="bg-white border border-slate-200 rounded-lg p-12 text-center max-w-md mx-auto my-8">
+      <div class="w-16 h-16 mx-auto mb-4 text-slate-300 flex items-center justify-center">
+        <svg
+          class="w-12 h-12"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+          ></path>
+        </svg>
+      </div>
+      <h2 class="text-xl font-semibold text-slate-800 mb-2">
+        Your wishlist is empty
+      </h2>
+      <p class="text-slate-500 text-sm mb-6">
+        Looks like you haven't saved any products to your wishlist yet.
+      </p>
+      <a
+        href="index.html"
+        class="inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-medium px-6 py-2.5 rounded-md transition text-sm"
+      >
+        Start Shopping
+      </a>
+    </div>;
+    `;
     return;
   }
-  wishlistContainer.innerHTML = "";
 
-  product.forEach(({ title, thumbnail, price }) => {
+  wishlistContainer.innerHTML = "";
+  wishlistProducts.forEach(({ title, thumbnail, price, id }) => {
     const div = document.createElement("div");
     div.className =
       "bg-white border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden shadow-sm";
@@ -309,7 +336,7 @@ function renderWhishlist(product) {
                                 alt="${title}" class="max-h-full max-w-full object-contain">
                         </div>
                         <div class="min-w-0 flex-1">
-                            <a href="product-details.html"
+                            <a href="product-details.html?id=${id}"
                                 class="text-sm font-semibold text-slate-900 hover:text-teal-700 line-clamp-2 transition"
                                 title="${title}">
                                 ${title}
@@ -317,8 +344,8 @@ function renderWhishlist(product) {
                             <p class="text-sm font-bold text-slate-900 mt-1">$${price}</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-end">
-                        <button type="button"
+                    <div class="flex items-center gap-3 w-full sm:w-auto shrink-0 justify-end" >
+                        <button type="button" data-id="${id}"
                             class="wishlist-add-cart-btn inline-flex items-center justify-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium py-2 px-4 rounded transition shadow-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                 xmlns="http://www.w3.org/2000/svg">
@@ -327,7 +354,7 @@ function renderWhishlist(product) {
                             </svg>
                             <span>Add to Cart</span>
                         </button>
-                        <button type="button"
+                        <button type="button" data-id="${id}"
                             class="wishlist-remove-btn inline-flex items-center justify-center gap-1.5 text-slate-500 hover:text-red-600 border border-slate-300 hover:border-red-300 text-sm font-medium py-2 px-3 rounded transition"
                             title="Remove from Wishlist">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
@@ -343,20 +370,328 @@ function renderWhishlist(product) {
             `;
     wishlistContainer.append(div);
   });
+
+  wishlistContainer.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    const removeWishlistBtn = e.target.closest(".wishlist-remove-btn");
+    const wishlistaddcartBtn = e.target.closest(".wishlist-add-cart-btn");
+
+    if (removeWishlistBtn) {
+      const removeProductId = Number(removeWishlistBtn.dataset.id);
+      const filterProducts = getItem("wishlist").filter(
+        ({ id }) => id !== removeProductId,
+      );
+      setItem("wishlist", filterProducts);
+      updateWishListCount();
+      renderWhishlist();
+    }
+
+    if (wishlistaddcartBtn) {
+      const id = Number(wishlistaddcartBtn.dataset.id);
+      const data = wishlistProducts.find((p) => p.id === id);
+      addToCart(data);
+    }
+  });
 }
 
-renderWhishlist(getItem("wishlist"));
+function addToCart(data) {
+  const cartProducts = getItem("cart");
 
-if (productsDetailContainer) {
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get("id").trim();
-  renderSingleProduct(id);
+  // Check cart empty
+  if (cartProducts.length === 0) {
+    setItem("cart", [data]);
+    updateCartCount();
+    return;
+  }
+
+  const isExiting = cartProducts.find((p) => p.id === data.id);
+
+  if (isExiting) {
+    const filterProducts = cartProducts.map((item) => {
+      if (item.id === isExiting.id) {
+        return {
+          ...item,
+          quantity: Number(data.quantity) + Number(isExiting.quantity),
+        };
+      }
+      return item;
+    });
+    setItem("cart", filterProducts);
+  } else {
+    setItem("cart", [data, ...cartProducts]);
+  }
+
+  updateCartCount();
+}
+
+function addToWishlist(data) {
+  const wishlistProducts = getItem("wishlist");
+
+  // Check cart empty
+  if (wishlistProducts.length === 0) {
+    setItem("wishlist", data);
+  }
+
+  // check data isSame
+  let flag = false;
+  wishlistProducts.forEach((product) => {
+    if (product.id === data.id) {
+      flag = true;
+    }
+  });
+
+  if (flag) {
+    return;
+  }
+  setItem("wishlist", [data, ...wishlistProducts]);
+  updateWishListCount(getItem("wishlist"));
 }
 
 function updateWishListCount() {
   wishlistCount.textContent = getItem("wishlist").length;
 }
+function updateCartCount() {
+  cartCount.textContent = getItem("cart").reduce((acc, cur) => {
+    return acc + Number(cur.quantity);
+  }, 0);
+}
 
-updateWishListCount();
+function renderCartProducts() {
+  const cartContainer = document.querySelector("#cart-container");
+  if (!cartContainer) {
+    return;
+  }
 
-function init() {}
+  const cartProducts = getItem("cart");
+
+  if (!cartProducts.length) {
+    //EMPTY CART STATE
+    cartContainer.innerHTML = `
+      <div class="bg-white border border-slate-200 rounded-lg p-12 text-center max-w-md mx-auto my-8">
+        <div class="w-16 h-16 mx-auto mb-4 text-slate-300 flex items-center justify-center">
+          <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+          </svg>
+        </div>
+        <h2 class="text-xl font-semibold text-slate-800 mb-2">Your cart is empty</h2>
+        <p class="text-slate-500 text-sm mb-6">Looks like you haven't added anything to your cart yet.</p>
+        <a href="index.html" class="inline-flex items-center justify-center bg-teal-700 hover:bg-teal-800 text-white font-medium px-6 py-2.5 rounded-md transition text-sm">
+          Start Shopping
+        </a>
+      </div>
+    `;
+    return;
+  }
+
+  cartContainer.innerHTML = "";
+
+  const outerDiv = document.createElement("div");
+  const itemDiv = document.createElement("div");
+  const producedPayDiv = document.createElement("div");
+
+  outerDiv.className = "grid grid-cols-1 lg:grid-cols-3 gap-8 items-start";
+  itemDiv.className =
+    "lg:col-span-2 bg-white border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden shadow-sm";
+  producedPayDiv.className =
+    "bg-white border border-slate-200 rounded-lg p-6 shadow-sm sticky top-24";
+
+  let totalPrice = 0;
+
+  cartProducts.forEach(({ thumbnail, title, id, price, quantity }) => {
+    totalPrice += price * quantity;
+    price *= Number(quantity);
+    const div = document.createElement("div");
+    div.className =
+      "p-4 sm:p-6 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 justify-between";
+
+    //cart product append in innerDiv1
+    div.innerHTML = `
+      <div class="flex items-center gap-4 w-full sm:w-auto flex-1 min-w-0">
+              <div
+                class="w-16 h-16 sm:w-20 sm:h-20 bg-white border border-slate-200 rounded p-1.5 flex items-center justify-center shrink-0">
+                <img src="${thumbnail}"
+                  alt="${title}" class="max-h-full max-w-full object-contain">
+              </div>
+              <div class="min-w-0 flex-1">
+                <a href="product-details.html?id=${id}"
+                  class="text-sm font-semibold text-slate-900 hover:text-teal-700 line-clamp-2 transition"
+                  title="${title}">
+                  ${title}
+                </a>
+                <p class="text-xs text-slate-500 mt-1">$${price} each</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 w-full sm:w-auto shrink-0">
+              <div class="flex items-center border border-slate-300 rounded bg-white">
+                <button type="button" data-id="${id}"
+                  class="cart-qty-minus p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-l transition"
+                  aria-label="Decrease quantity">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                  </svg>
+                </button>
+                <span class="qty w-8 text-center text-xs font-semibold text-slate-800 select-none">${quantity}</span>
+                <button type="button" data-id="${id}"
+                  class="cart-qty-plus p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-r transition"
+                  aria-label="Increase quantity">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                  </svg>
+                </button>
+              </div>
+              <div class="w-20 text-right">
+                <span class="text-sm font-bold text-slate-900">$${price.toFixed(2)}</span>
+              </div>
+              <button type="button" data-id="${id}"
+                class="cart-wishlist-btn text-slate-400 hover:text-teal-700 p-1.5 rounded transition"
+                title="Add to Wishlist" aria-label="Add to Wishlist">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z">
+                  </path>
+                </svg>
+              </button>
+              <button type="button" data-id="${id}" class="cart-remove-btn text-slate-400 hover:text-red-600 p-1.5 rounded transition"
+                title="Remove from cart" aria-label="Remove item">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  xmlns="http://www.w3.org/2000/svg">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16">
+                  </path>
+                </svg>
+              </button>
+            </div>
+    `;
+    itemDiv.append(div);
+  });
+
+  // produced to pay HTML append innerDiv2
+  producedPayDiv.innerHTML = `
+  <div class="bg-white border border-slate-200 rounded-lg p-6 shadow-sm sticky top-24">
+          <h2 class="text-lg font-bold text-slate-900 mb-4 pb-3 border-b border-slate-200">
+            Order Summary
+          </h2>
+
+          <div class="flex items-center justify-between text-base font-semibold text-slate-900 mb-6">
+            <span>Total Amount</span>
+            <span class="text-xl font-bold text-teal-700">$${totalPrice.toFixed(2)}</span>
+          </div>
+
+          <button type="button" id="checkout-btn"
+            class="w-full bg-teal-700 hover:bg-teal-800 text-white font-medium py-3 px-4 rounded-md shadow-sm transition text-center">
+            Proceed to Checkout
+          </button>
+        </div>
+  `;
+
+  // all innerdiv append in single div(outerDiv) append
+  outerDiv.append(itemDiv, producedPayDiv);
+
+  //outerDiv append in container
+  cartContainer.append(outerDiv);
+
+  outerDiv.addEventListener("click", (e) => {
+    e.stopPropagation();
+
+    const cartRemoveBtn = e.target.closest(".cart-remove-btn");
+    const cartWishlistBtn = e.target.closest(".cart-wishlist-btn");
+    const cartQtyPlus = e.target.closest(".cart-qty-plus");
+    const cartQtyMinus = e.target.closest(".cart-qty-minus");
+
+    if (cartRemoveBtn) {
+      const removeProductId = Number(cartRemoveBtn.dataset.id);
+      const filterProducts = getItem("cart").filter(
+        ({ id }) => id !== removeProductId,
+      );
+      setItem("cart", filterProducts);
+      updateCartCount();
+      renderCartProducts();
+    }
+
+    if (cartWishlistBtn) {
+      const id = Number(cartWishlistBtn.dataset.id);
+      const data = cartProducts.find((p) => p.id === id);
+      addToWishlist(data);
+    }
+
+    if (cartQtyMinus) {
+      const span = cartQtyMinus.parentElement.querySelector(".qty");
+      const id = cartQtyMinus.dataset.id;
+      let value = Number(span.textContent);
+      if (value <= 1) {
+        return;
+      }
+      span.textContent = value - 1;
+      updateCartItemQuantity(id, Number(span.textContent));
+    }
+
+    if (cartQtyPlus) {
+      const span = cartQtyPlus.parentElement.querySelector(".qty");
+      const id = cartQtyPlus.dataset.id;
+      let value = Number(span.textContent);
+      if (value >= 30) {
+        return;
+      }
+      span.textContent = value + 1;
+      updateCartItemQuantity(id, Number(span.textContent));
+    }
+  });
+}
+
+function updateCartItemQuantity(id, quantity) {
+  const cartProducts = getItem("cart");
+  const filterProducts = cartProducts.map((item) => {
+    if (Number(item.id) === Number(id)) {
+      return {
+        ...item,
+        quantity: quantity,
+      };
+    }
+    return item;
+  });
+  setItem("cart", filterProducts);
+  updateCartCount();
+  renderCartProducts();
+}
+
+function init() {
+  if (productsContainer) {
+    fetchProducts(API);
+    fetchCategories();
+  }
+  
+  if (categoryFilters) {
+    categoryFilters.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const element = e.target;
+      if (element.type) {
+        const categorySlug = element.dataset.category;
+        const categoryUrl = element.dataset.url;
+        renderCategories(categorySlug);
+        fetchProducts(categoryUrl);
+      }
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      e.stopPropagation();
+      let value = searchInput.value;
+      let SEARCH_API = `https://dummyjson.com/products/search?q=${value}`;
+      fetchProducts(SEARCH_API);
+    });
+  }
+
+
+  renderWhishlist();
+  renderSingleProduct();
+  updateWishListCount();
+  updateCartCount();
+  renderCartProducts();
+}
+
+init();
