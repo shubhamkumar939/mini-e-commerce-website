@@ -663,7 +663,7 @@ function init() {
     fetchProducts(API);
     fetchCategories();
   }
-  
+
   if (categoryFilters) {
     categoryFilters.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -680,7 +680,10 @@ function init() {
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {
       e.stopPropagation();
-      let value = searchInput.value;
+      let value = searchInput.value.trim();
+      if(!value){
+        return;
+      }
       let SEARCH_API = `https://dummyjson.com/products/search?q=${value}`;
       fetchProducts(SEARCH_API);
     });
